@@ -1,1 +1,1 @@
-* [Homme](home)
+* [Home](home)
