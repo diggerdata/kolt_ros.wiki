@@ -1,6 +1,6 @@
-### ros_package_template
+### yolo_server
 
-Reads temperature measurements and computed the average.
+The YOLO server is a ROS service that takes in an image and produces a detection message.
 
 
 #### Subscribed Topics
