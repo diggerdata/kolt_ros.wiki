@@ -1,19 +1,19 @@
 This API describes the low-level function details.
 
-### File/Class Name
+## File/Class Name
 
-#### Function Name
+### Function Name
 
 This is a description of the function.
 
-##### Arguments
+#### Arguments
 
 * `argument` A thing that does a thing.
 
-##### Returns
+#### Returns
 
 `int` The number of licks to get to the center of a tootsie pop.
 
-##### Example
+#### Example
 
     example code snippit

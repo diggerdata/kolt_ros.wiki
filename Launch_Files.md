@@ -59,3 +59,25 @@ Launches the training session for YOLO. This node trains YOLO with a given backe
 - **`no_object_scale`** [`double`] How much to penalize wrong predictions of confidence of non-object predictors. Default: `1.0`.
 - **`coord_scale`** [`double`] How much to penalize wrong position and size predictions (x, y, w, h). Default: `1.0`.
 - **`class_scale`** [`double`] How much to penalize a wrong class prediction. Default: `1.0`.
+
+## k_[model]_camera.launch
+
+Launches the main KOLT instance, including the `yolo_server` node, the `yolo_predict` node, and the `vision_pose` node.
+
+### yolo_predict
+
+- **`camera_id`** [`str`] The ID of the camera assigned to this prediction node. The purpose of this being the support of multiple cameras. Default: `0`.
+- **`image_topic`** [`str`] The incoming image topic for the prediction node to subscribe to. Default: `/zed/rgb/image_raw_color`.
+- **`depth_image_topic`** [`str`] (optional) The incoming depth topic for the prediction node to subscribe to. This is only applicable to when `image_type` is set to `rgbd`. Default: `/zed/depth/depth_registered`.
+- **`image_type`** [`str`] Either `rgb` or `rgbd` if using depth. Default: `rgbd`.
+
+### vision_pose
+
+- **`camera_type`** [`str`] Sets the camera type. This is used for image type conversion. Default: `zed`.
+  - `zed` For the ZED camera.
+  - `rs` For the Intel RealSense D435.
+- **`camera_frame`** [`str`] The base frame of the RGBD image. Default: `zed_left_camera_frame`.
+- **`detection_topic`** [`str`] The topic on which detections are published. Default: `/yolo_predict/detected`.
+- **`odom_topic`** [`str`] The topic on which odometry of the camera frame is published. Default: `/zed/odom`.
+- **`horiz_fov`** [`double`] The horizontal field of view of the camera. This can be obtained from your camera's datasheet. Default: `85.0`.
+- **`vert_fov`** [`double`] The vertical field of view of the camera. This can be obtained from your camera's datasheet. Default: `54.0`.
