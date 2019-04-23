@@ -7,14 +7,14 @@ The YOLO server is a ROS service that takes in an image and produces a detection
 
 * **`image`** ([sensor_msgs/Image])
 
-	The temperature measurements from which the average is computed.
+	The input image to run YOLOv2 over.
 
 
 ### Response
 
 * **`detection`** ([vision_msgs/Detection2DArray])
 
-	The humididty measurements from which the average is computed.
+	A detection message with a Detection for each detected bounding box.
 
 ### Parameters
 
@@ -66,30 +66,48 @@ The `yolo_predict` node subscribes to an image topic and sends each off to the `
 
 ### Subscribed Topics
 
-* **`/temperature`** ([sensor_msgs/Temperature])
+* **`/camera/depth_registered/image_raw`** ([sensor_msgs/Image])
+
+	The temperature measurements from which the average is computed.
+	
+* **`/camera/rgb/image_raw`** ([sensor_msgs/Image])
 
 	The temperature measurements from which the average is computed.
 
 
 ### Published Topics
 
-* **`/humididty`** ([sensor_msgs/Humidity])
+* **`/yolo_predict/detected`** ([vision_msgs/Detection2DArray])
 
-	The humididty measurements from which the average is computed.
+	The detection message straight from the detection server.
+
+* **`/yolo_predict/bounding_box_image`** ([sensor_msgs/Image])
+
+	A image with a bounding box overlaid. Used for debugging the object detector.
 
 ### Parameters
 
-* **`subscriber_topic`** (string, default: "/temperature")
+* **`camera_id`** (string, default: "0")
 
-	The name of the input topic.
+	The ID of the camera assigned to this prediction node. The purpose of this being the support of multiple cameras.
 
-* **`cache_size`** (int, default: 200, min: 0, max: 1000)
+* **`image_topic`** (string, default: "/camera/rgb/image_raw")
 
-	The size of the cache.
+	The incoming image topic for the prediction node to subscribe to.
+
+* **`depth_image_topic`** (string, default: "/camera/depth_registered/image_raw", optional)
+
+	The incoming depth topic for the prediction node to subscribe to. This is only applicable to when `image_type` is set to `rgbd`.
+
+* **`image_type`** (string, default: "rgb")
+
+	Either `rgb` or `rgbd` if using depth.
 
 ## vision_pose
 
-The YOLO server is a ROS service that takes in an image and produces a detection message.
+The vision_pose node subscribes to the detection topic and publishes tracked objects.
+
+![thing](images/tracking.png)
 
 
 ### Subscribed Topics

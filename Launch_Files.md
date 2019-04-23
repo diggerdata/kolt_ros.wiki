@@ -18,7 +18,7 @@ Launches the vision processing server. This server runs the object detection alg
     For a full description of each backend see [backends](#). Default: `full_yolo`.
 - **`input_size`** [`int`] The input size of the image to the neural network (`input_size`, `input_size`). This value needs to match the value when training the network. Default: `416`.
 - **`labels`** [`rosparam`] An array of objects to detect. There can be fewer objects in this list than the network was trained on. For example, if the network was trained on the COCO dataset with 80 object categories we might only want to detect `["person"]`. Default: `["trafficcone"]`.
-- **`max_number_detections`** [`int`] The max number of detections the network will find per image. Just as with the `labels` this can be shorter than what the network was trained on. If it is shorter, the detections with the top scores will be published. Default: `10`.
+- **`max_number_detections`** [`int`] The max number of detections the network will find per image. Just as with the `labels` this can be shorter than what the network was trained on. If it is shorter, the detections with the top `n` scores will be published. Default: `10`.
 - **`anchors`** [`rosparam`] An array of anchor box values. After doing some clustering studies on ground truth labels, it turns out that most bounding boxes have certain height-width ratios. So instead of directly predicting a bounding box YOLOv2 predicts off-sets from a predetermined set of boxes with particular height and width ratios. These predetermined set of boxes are anchor boxes. This needs to match the value used when training the network. It is *highly* recommended that this parameter not be changed from the default value. Default: `[0.57273, 0.677385, 1.87446, 2.06253, 3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]`.
 - **`weights_path`** [`str`] The folder to find the weights files. This includes backend weights and pretrained weights. Default: `$(find kolt)/weights`.
 - **`weight_file`** [`str`] The pretrained weight file (without a `/`) within the specified `weights_path`. Default: `N/A`.
@@ -67,9 +67,9 @@ Launches the main KOLT instance, including the `yolo_server` node, the `yolo_pre
 ### yolo_predict
 
 - **`camera_id`** [`str`] The ID of the camera assigned to this prediction node. The purpose of this being the support of multiple cameras. Default: `0`.
-- **`image_topic`** [`str`] The incoming image topic for the prediction node to subscribe to. Default: `/zed/rgb/image_raw_color`.
-- **`depth_image_topic`** [`str`] (optional) The incoming depth topic for the prediction node to subscribe to. This is only applicable to when `image_type` is set to `rgbd`. Default: `/zed/depth/depth_registered`.
-- **`image_type`** [`str`] Either `rgb` or `rgbd` if using depth. Default: `rgbd`.
+- **`image_topic`** [`str`] The incoming image topic for the prediction node to subscribe to. Default: `/camera/rgb/image_raw`.
+- **`depth_image_topic`** [`str`] (optional) The incoming depth topic for the prediction node to subscribe to. This is only applicable to when `image_type` is set to `rgbd`. Default: `/camera/depth_registered/image_raw`.
+- **`image_type`** [`str`] Either `rgb` or `rgbd` if using depth. Default: `rgb`.
 
 ### vision_pose
 
