@@ -116,7 +116,7 @@ Kalman filter. The tracking and filtering step is handled by the vision pose nod
 This node waits for
 new detections to be published and processes them by:
 1. Finding the centroid of each detected bounding box.
-2. Using the centroid and the associated RGBD image to get its $(x, y, z)$ position in the
+2. Using the centroid and the associated RGBD image to get its (x, y, z) position in the
 camera's frame.
 3. Using a tracker to correlate each new calculated position to already tracked objects
 using the Hungarian algorithm.
@@ -125,7 +125,7 @@ object will be created with a unique integer ID.
    * Each tracked object has its own Kalman filter that filters incoming raw poses and
 produces a predicted position.
 4. The filtered poses get published as a pose array with each pose having an orientation
-of $(0, 0, 0, 0)$.
+of (0, 0, 0, 0).
 
 
 ### Subscribed Topics
