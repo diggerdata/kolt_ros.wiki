@@ -1,4 +1,6 @@
-### Download Repository
+The following section explains the setup and installation of KOLT.
+
+### Download the Repository
 
 Clone the repository into your catkin workspace src folder:
 

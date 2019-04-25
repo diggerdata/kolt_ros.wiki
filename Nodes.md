@@ -1,7 +1,8 @@
+The following section details the ROS nodes that make up KOLT.
+
 ## yolo_detect
 
-The YOLO server is a ROS service that takes in an image and produces a detection message.
-
+The YOLO server is a ROS service that takes in an image and produces a detection message. It runs the YOLOv2 prediction. For a look at how this works see the [yolo_predict](#yolo_predict) documentation.
 
 ### Request
 
@@ -103,32 +104,75 @@ The `yolo_predict` node subscribes to an image topic and sends each off to the `
 
 	Either `rgb` or `rgbd` if using depth.
 
+
 ## vision_pose
 
-The vision_pose node subscribes to the detection topic and publishes tracked objects.
+Once a detection has been made, it is fed to the tracking and filtering step. In this step
+detections are correlated to known tracked objects and their position estimated using a
+Kalman filter. The tracking and filtering step is handled by the vision pose node. 
 
 ![thing](images/tracking.png)
+
+This node waits for
+new detections to be published and processes them by:
+1. Finding the centroid of each detected bounding box.
+2. Using the centroid and the associated RGBD image to get its $(x, y, z)$ position in the
+camera's frame.
+3. Using a tracker to correlate each new calculated position to already tracked objects
+using the Hungarian algorithm.
+   * If a new position can not be correlated to an already tracked object, a new tracked
+object will be created with a unique integer ID.
+   * Each tracked object has its own Kalman filter that filters incoming raw poses and
+produces a predicted position.
+4. The filtered poses get published as a pose array with each pose having an orientation
+of $(0, 0, 0, 0)$.
 
 
 ### Subscribed Topics
 
-* **`/temperature`** ([sensor_msgs/Temperature])
+* **`/yolo_predict/detection`** ([vision_msgs/Detection2DArray])
 
-	The temperature measurements from which the average is computed.
+	The detections published by the `yolo_predict` node.
+
+* **`/odom`** ([nav_msgs/Odometry])
+
+	The odometry of the camera.
 
 
 ### Published Topics
 
-* **`/humididty`** ([sensor_msgs/Humidity])
+* **`/vision_poses`** ([geometry_msgs/PoseArray])
 
-	The humididty measurements from which the average is computed.
+	An array of poses of tracked objects.
+
+* **`/paths`** ([visualization_msgs/MarkerArray])
+
+	A marker array for displaying the path of tracked objects.
 
 ### Parameters
 
-* **`subscriber_topic`** (string, default: "/temperature")
+* **`camera_type`** (string, default: "zed")
 
-	The name of the input topic.
+	Sets the camera type. This is used for image type conversion. Options include:
+	- `zed` For the ZED camera.
+    - `rs` For the Intel RealSense D435.
 
-* **`cache_size`** (int, default: 200, min: 0, max: 1000)
+* **`camera_frame`** (string, default: "zed_left_camera_frame")
 
-	The size of the cache.
+	The base frame of the RGBD image.
+
+* **`detection_topic`** (string, default: "/yolo_predict/detected")
+
+	The topic on which detections are published.
+
+* **`odom_topic`** (string, default: "/odom")
+
+	The topic on which odometry of the camera frame is published.
+
+* **`horiz_fov`** (double, default: 85.0)
+
+	The horizontal field of view of the camera. This can be obtained from your camera's datasheet.
+
+* **`vert_fov`** (double, default: 54.0)
+
+	The vertical field of view of the camera. This can be obtained from your camera's datasheet.

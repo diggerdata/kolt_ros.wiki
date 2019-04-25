@@ -1,3 +1,5 @@
+The following section describes the various launch files and properties for each as part of KOLT.
+
 ## k_server.launch
 Launches the vision processing server. This server runs the object detection algorithm and creates a queue of images to process. 
     
@@ -73,11 +75,13 @@ Launches the main KOLT instance, including the `yolo_server` node, the `yolo_pre
 
 ### vision_pose
 
-- **`camera_type`** [`str`] Sets the camera type. This is used for image type conversion. Default: `zed`.
+- **`camera_type`** [`str`] Sets the camera type. This is used for image type conversion. Options include:
   - `zed` For the ZED camera.
   - `rs` For the Intel RealSense D435.
+    
+    Default: `zed`.
 - **`camera_frame`** [`str`] The base frame of the RGBD image. Default: `zed_left_camera_frame`.
 - **`detection_topic`** [`str`] The topic on which detections are published. Default: `/yolo_predict/detected`.
-- **`odom_topic`** [`str`] The topic on which odometry of the camera frame is published. Default: `/zed/odom`.
+- **`odom_topic`** [`str`] The topic on which odometry of the camera frame is published. Default: `/odom`.
 - **`horiz_fov`** [`double`] The horizontal field of view of the camera. This can be obtained from your camera's datasheet. Default: `85.0`.
 - **`vert_fov`** [`double`] The vertical field of view of the camera. This can be obtained from your camera's datasheet. Default: `54.0`.
