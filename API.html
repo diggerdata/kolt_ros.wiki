@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+    <html>
+    <head>
+        <meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+        <title>frontend.py</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.10.0/dist/katex.min.css" integrity="sha384-9eLZqc9ds8eNjO3TmqPeYcDj8n+Qfa4nuSiGYa6DjLNcv9BtN69ZIulL9+8CqC9Y" crossorigin="anonymous">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Microsoft/vscode/extensions/markdown-language-features/media/markdown.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Microsoft/vscode/extensions/markdown-language-features/media/highlight.css">
+        <link href="https://cdn.jsdelivr.net/npm/katex-copytex@latest/dist/katex-copytex.min.css" rel="stylesheet" type="text/css">
+        <style>
+.task-list-item { list-style-type: none; } .task-list-item-checkbox { margin-left: -20px; vertical-align: middle; }
+</style>
+        <style>
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe WPC', 'Segoe UI', 'Ubuntu', 'Droid Sans', sans-serif;
+                font-size: 14px;
+                line-height: 1.6;
+            }
+        </style>
+        
+        <script src="https://cdn.jsdelivr.net/npm/katex-copytex@latest/dist/katex-copytex.min.js"></script>
+    </head>
+    <body>
+        <p>This API describes the low-level function details. The following files and their associated classes and methods include:</p>
+<ul>
+<li><a href="#frontend-py"><strong>frontend.py</strong></a>: Includes the <code>YOLO</code> class and all methods associated with this model.
+<ul>
+<li><a href="#yolo">YOLO</a>: Defines the YOLOv2 algorithm with support for multiple neural network backend architectures.</li>
+</ul>
+</li>
+<li><a href="#utils-py"><strong>utils.py</strong></a>: A file containing utility classes and methods.
+<ul>
+<li><a href="#boundbox">BoundBox</a>: Defines a bounding box prediction.</li>
+<li><a href="#weightreader">WeightReader</a>: Reads weights from a <code>h5py</code> weight file.</li>
+<li><a href="#bbox_iou">bbox_iou</a>: Finds the intersection over union of a predicted bounding box.</li>
+<li><a href="#draw_boxes">draw_boxes</a>: Draws boxes with labels and the confidence score on top.</li>
+<li><a href="#draw_boxes">decode_netout</a>: Decodes the output from YOLOv2 and produces <code>BoundBox</code> objects.</li>
+<li><a href="#_interval_overlap">_interval_overlap</a>: An internal function for calculating the interval overlap between to points on an axis.</li>
+</ul>
+</li>
+<li><a href="#kalman_filter-py"><strong>kalman_filter.py</strong></a>: Contains the <code>KalmanFilter</code> class.
+<ul>
+<li><a href="#kalmanfilter">KalmanFilter</a>: The class for a CV-model Kalman filter.</li>
+</ul>
+</li>
+<li><a href="#tracker-py"><strong>tracker.py</strong></a>: All tracking-related classes and methods are housed in this file.
+<ul>
+<li><a href="#track">Track</a>: A class to define a tracked object.</li>
+<li><a href="#tracker">Tracker</a>: A class to keep track of tracked objects.</li>
+</ul>
+</li>
+</ul>
+<h2 id="frontendpy"><a href="http://frontend.py">frontend.py</a></h2>
+<p>This file includes the <code>YOLO</code> class and all methods associated with this model.</p>
+<h3 id="yolo">YOLO</h3>
+<p>This class defines the YOLOv2 algorithm with support for multiple neural network backend architectures.</p>
+<p>The <code>YOLO</code> class has the following methods:</p>
+<ul>
+<li><a href="#yolo-custom_loss"><strong>YOLO.custom_loss</strong></a>: A custom loss function for YOLOv2.</li>
+<li><a href="#yolo-load_weights"><strong>YOLO.load_weights</strong></a>: A function to load the backend weights.</li>
+<li><a href="#yolo-train"><strong>YOLO.train</strong></a>: Train YOLOv2 on a given dataset using the <code>custom_loss</code> function</li>
+<li><a href="#yolo-evaluate"><strong>YOLO.evaluate</strong></a>: Evaluate a trained model on a given dataset.</li>
+<li><a href="#yolo-predict"><strong>YOLO.predict</strong></a>: Run model with a given image input.</li>
+</ul>
+<h4 id="arguments">Arguments</h4>
+<ul>
+<li><strong><code>backend</code></strong> (object): The backend to use. See <a href="Backends">backends</a> for a description of possible backends.</li>
+<li><strong><code>backend_path</code></strong> (str): The path to the backend weights file.</li>
+<li><strong><code>input_size</code></strong> (int): The input size of the neural network, ie. the size of the input image. For YOLOv2 this is typically <code>416</code>.</li>
+<li><strong><code>labels</code></strong> (list): A list of possible labels to train the network on. For example: <code>[&quot;person&quot;, &quot;car&quot;, &quot;cat&quot;]</code>.</li>
+<li><strong><code>max_box_per_image</code></strong> (int): The maximum number of detections to be made at once.</li>
+<li><strong><code>anchors</code></strong> (list): An array of anchor box values. After doing some clustering studies on ground truth labels, it turns out that most bounding boxes have certain height-width ratios. So instead of directly predicting a bounding box YOLOv2 predicts off-sets from a predetermined set of boxes with particular height and width ratios. These predetermined set of boxes are anchor boxes. This needs to match the value used when training the network. A typical value is <code>[0.57273, 0.677385, 1.87446, 2.06253, 3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]</code>.</li>
+<li><strong><code>n_gpu</code></strong> (int): The number of GPUs to use for training or prediction. Default: <code>1</code>.</li>
+</ul>
+<h4 id="yolocustomloss">YOLO.custom_loss</h4>
+<p>A custom loss function as defined in <a href="https://arxiv.org/abs/1612.08242">YOLO9000: Better, Faster, Stronger</a>. This function gets fed into the training function by:</p>
+<pre><code class="language-python"><div>self.mgpu_model.compile(loss=self.custom_loss, optimizer=optimizer)
+</div></code></pre>
+<p>This is called in the <code>YOLO.train()</code> function.</p>
+<h5 id="arguments-1">Arguments</h5>
+<ul>
+<li><strong><code>y_true</code></strong> (numpy.array): The actual dataset labels.</li>
+<li><strong><code>y_pred</code></strong> (numpy.array): The predicted dataset labels.</li>
+</ul>
+<h5 id="returns">Returns</h5>
+<p><strong><code>tf.cond()</code></strong>: Returns <code>lambda: loss_xy + loss_wh + loss_conf + loss_class + 10</code> if the prediction is <code>true</code> and <code>lambda: loss_xy + loss_wh + loss_conf + loss_class</code> if the prediction is <code>false</code>.</p>
+<h4 id="yololoadweights">YOLO.load_weights</h4>
+<p>A function to load the backend weights.</p>
+<p>The following is an example usage:</p>
+<pre><code class="language-python"><div>YOLO.load_weights(<span class="hljs-string">'path/to/weights.h5'</span>)
+</div></code></pre>
+<p>This is called in the <code>YOLO.train()</code> function.</p>
+<h5 id="arguments-2">Arguments</h5>
+<ul>
+<li><strong><code>weight_path</code></strong> (str): The path to the weight file. This file must be an <code>h5py</code> file.</li>
+</ul>
+<h4 id="yolotrain">YOLO.train</h4>
+<p>Train YOLOv2 on a given dataset using the <code>custom_loss</code> function defined above. This can be called as follows:</p>
+<pre><code class="language-python"><div>YOLO.train(
+    train_imgs = train_imgs,
+    valid_imgs = valid_imgs,
+    train_times = train_times,
+    valid_times = valid_times,
+    nb_epochs = nb_epochs, 
+    learning_rate = learning_rate, 
+    batch_size = batch_size,
+    warmup_epochs = warmup_epochs,
+    object_scale = object_scale,
+    no_object_scale = no_object_scale,
+    coord_scale = coord_scale,
+    class_scale = class_scale,
+    saved_weights_name = saved_weights_name,
+    debug = <span class="hljs-literal">False</span>)
+</div></code></pre>
+<h5 id="arguments-3">Arguments</h5>
+<ul>
+<li><strong><code>train_imgs</code></strong> (list): The list of images to train the model.</li>
+<li><strong><code>valid_imgs</code></strong> (list): The list of images used to validate the model.</li>
+<li><strong><code>train_times</code></strong> (int): The number of time to repeat the training set, often used for small datasets.</li>
+<li><strong><code>valid_times</code></strong> (int): The number of times to repeat the validation set, often used for small datasets.</li>
+<li><strong><code>nb_epochs</code></strong> (int): The number of epochs to train the network with.</li>
+<li><strong><code>learning_rate</code></strong> (double): The base learning rate of the <a href="https://keras.io/optimizers/#adam">Adam optimizer</a>.</li>
+<li><strong><code>batch_size</code></strong> (int): The number of images to read in each batch.</li>
+<li><strong><code>warmup_epochs</code></strong> (int): The number of initial epochs during which the sizes of the 5 boxes in each cell is forced to match the sizes of the 5 anchors. Doing this often improves accuracy.</li>
+<li><strong><code>object_scale</code></strong> (double):  How much to penalize wrong predictions of object predictor confidence.</li>
+<li><strong><code>no_object_scale</code></strong> (double):  How much to penalize wrong predictions of confidence of non-object predictors.</li>
+<li><strong><code>coord_scale</code></strong> (double): How much to penalize wrong position and size predictions (x, y, w, h).</li>
+<li><strong><code>class_scale</code></strong> (double):  How much to penalize a wrong class prediction.</li>
+<li><strong><code>saved_weights_name</code></strong> (str): The filename and path to save the weights to. Default: <code>best_weights.h5</code>.</li>
+<li><strong><code>debug</code></strong> (bool): Whether to show <code>verbose</code> output from Keras. Default: <code>False</code>.</li>
+</ul>
+<h4 id="yoloevaluate">YOLO.evaluate</h4>
+<p>Evaluate a trained model on a given dataset. The mAP score can be derived from the output using:</p>
+<pre><code class="language-python"><div><span class="hljs-comment"># valid_generator is a Keras BatchGenerator</span>
+average_precisions = evaluate(valid_generator)
+mAP = sum(average_precisions.values()) / len(average_precisions)
+</div></code></pre>
+<h5 id="arguments-4">Arguments</h5>
+<ul>
+<li><strong><code>generator</code></strong> (BatchGenerator): The generator that represents the dataset to evaluate.</li>
+<li><strong><code>iou_threshold</code></strong> (double): The threshold used to consider when a detection is positive or negative. Default: <code>0.3</code>.</li>
+<li><strong><code>score_threshold</code></strong> (double): The score confidence threshold to use for detections. Default: <code>0.3</code>.</li>
+<li><strong><code>max_detections</code></strong> (double): The maximum number of detections to use per image. Default: <code>100</code>.</li>
+<li><strong><code>save_path</code></strong> (str): The path to save images with visualized detections to. Default: <code>None</code>.</li>
+</ul>
+<h5 id="returns-1">Returns</h5>
+<p><strong><code>dict</code></strong>: A dict mapping class names to mAP scores.</p>
+<h4 id="yolopredict">YOLO.predict</h4>
+<p>Run the model on a given image input.</p>
+<p>An example usage is:</p>
+<pre><code class="language-python"><div><span class="hljs-comment"># image is a numpy.array</span>
+bboxes = model.predict(image)
+</div></code></pre>
+<h5 id="arguments-5">Arguments</h5>
+<ul>
+<li><strong><code>image</code></strong> (np.array): The input image to have the trained YOLOv2 object detector run on.</li>
+</ul>
+<h5 id="returns-2">Returns</h5>
+<p><strong><code>list</code></strong>: A list of <a href="#boundbox"><code>BoundBox</code></a> objects.</p>
+<h2 id="utilspy"><a href="http://utils.py">utils.py</a></h2>
+<p>A file containing utility classes and methods.</p>
+<p>The <code>utils.py</code> file contains the following classes and methods:</p>
+<ul>
+<li><a href="#boundbox"><strong>BoundBox</strong></a>: Defines a bounding box prediction.</li>
+<li><a href="#weightreader"><strong>WeightReader</strong></a>: Reads weights from a <code>h5py</code> weight file.</li>
+<li><a href="#bbox_iou"><strong>bbox_iou</strong></a>: Finds the intersection over union of a predicted bounding box.</li>
+<li><a href="#draw_boxes"><strong>draw_boxes</strong></a>: Draws boxes with labels and the confidence score on top.</li>
+<li><a href="#draw_boxes"><strong>decode_netout</strong></a>: Decodes the output from YOLOv2 and produces <code>BoundBox</code> objects.</li>
+<li><a href="#_interval_overlap"><strong>_interval_overlap</strong></a>: An internal function for calculating the interval overlap between to points on an axis.</li>
+</ul>
+<h3 id="boundbox">BoundBox</h3>
+<p>The <code>BoundBox</code> class defines a bounding box prediction.</p>
+<p>The <code>BoundBox</code> class contains the following methods:</p>
+<ul>
+<li><a href="#boundbox-get_label"><strong>BoundBox.get_label</strong></a>: A getter for the label attached to the bounding box.</li>
+<li><a href="#boundbox-get_all_labels"><strong>BoundBox.get_all_labels</strong></a>: A getter for all labels attached to the bounding box.</li>
+<li><a href="#boundbox-get_score"><strong>BoundBox.get_score</strong></a>: A getter for the score associated with the highest confidence label.</li>
+<li><a href="#boundbox-get_xy_score"><strong>BoundBox.get_xy_score</strong></a>: A getter for the positional score associated with the highest confidence label.</li>
+<li><a href="#boundbox-get_xy_center"><strong>BoundBox.get_xy_center</strong></a>: A getter for the coordinates of the center of the bounding box.</li>
+<li><a href="#boundbox-get_xy_extents"><strong>BoundBox.get_xy_extents</strong></a>: A getter for the size (width, height) of the bounding box.</li>
+</ul>
+<h4 id="arguments-6">Arguments</h4>
+<ul>
+<li><strong><code>xmin</code></strong> (int): The minimum box dimension on the x-axis.</li>
+<li><strong><code>ymin</code></strong> (int): The minimum box dimension on the y-axis.</li>
+<li><strong><code>xmax</code></strong> (int): The maximum box dimension on the x-axis.</li>
+<li><strong><code>ymax</code></strong> (int): The maximum box dimension on the y-axis.</li>
+<li><strong><code>c</code></strong> (dict): The confidence scores of the bounding box prediction.</li>
+<li><strong><code>classes</code></strong> (dict): The confidence scores of the class prediction.</li>
+</ul>
+<h4 id="boundboxgetlabel">BoundBox.get_label</h4>
+<p>A getter for the label attached to the bounding box. It finds the label associated with the highest class confidence score.</p>
+<h5 id="returns-3">Returns</h5>
+<p><strong><code>str</code></strong>: The class label of the bounding box.</p>
+<h4 id="boundboxgetalllabels">BoundBox.get_all_labels</h4>
+<p>A getter for all labels attached to the bounding box.</p>
+<h5 id="returns-4">Returns</h5>
+<p><strong><code>dict</code></strong>: Classes and their associated confidence scores.</p>
+<h4 id="boundboxgetscore">BoundBox.get_score</h4>
+<p>A getter for the score associated with the highest confidence label.</p>
+<h5 id="returns-5">Returns</h5>
+<p><strong><code>double</code></strong>: Score of the highest confidence label.</p>
+<h4 id="boundboxgetxyscore">BoundBox.get_xy_score</h4>
+<p>A getter for the positional score associated with the highest confidence label.</p>
+<h5 id="returns-6">Returns</h5>
+<p><strong><code>double</code></strong>: Positional score of the highest confidence label.</p>
+<h4 id="boundboxgetxycenter">BoundBox.get_xy_center</h4>
+<p>A getter for the coordinates of the center of the bounding box.</p>
+<h5 id="returns-7">Returns</h5>
+<ul>
+<li><strong><code>int</code></strong>: The x-coordinate of the center of the bounding box in pixels.</li>
+<li><strong><code>int</code></strong>: The y-coordinate of the center of the bounding box in pixels.</li>
+</ul>
+<h4 id="boundboxgetxyextents">BoundBox.get_xy_extents</h4>
+<p>A getter for the size (width, height) of the bounding box.</p>
+<h5 id="returns-8">Returns</h5>
+<ul>
+<li><strong><code>int</code></strong>: The width of the bounding box in pixels.</li>
+<li><strong><code>int</code></strong>: The height of the bounding box in pixels.</li>
+</ul>
+<h3 id="weightreader">WeightReader</h3>
+<p>Reads weights from a <code>h5py</code> weight file.</p>
+<p>The <code>WeightReader</code> class contains the following methods:</p>
+<ul>
+<li><a href="#weightreader-read_bytes"><strong>WeightReader.read_bytes</strong></a>: Reads a given number of bytes from the specified weights file.</li>
+<li><a href="#weightreader-reset"><strong>WeightReader.reset</strong></a>: Resets the reader offset value.</li>
+</ul>
+<h4 id="arguments-7">Arguments</h4>
+<ul>
+<li><strong><code>weight_file</code></strong> (str): The path to the <code>h5py</code> weight file.</li>
+</ul>
+<h4 id="weightreaderreadbytes">WeightReader.read_bytes</h4>
+<p>Reads a given number of bytes from the specified weights file.</p>
+<h5 id="arguments-8">Arguments</h5>
+<ul>
+<li><strong><code>size</code></strong> (int): The number of bytes to read.</li>
+</ul>
+<h5 id="returns-9">Returns</h5>
+<p><strong><code>list</code></strong>: The read weights.</p>
+<h4 id="weightreaderreset">WeightReader.reset</h4>
+<p>Resets the reader offset value.</p>
+<h5 id="returns-10">Returns</h5>
+<p><strong><code>list</code></strong>: The read weights.</p>
+<h3 id="bboxiou">bbox_iou</h3>
+<p>Finds the intersection over union of a predicted bounding box. Predicted bounding boxes that heavily overlap with the ground-truth bounding boxes have higher scores than those with less overlap.</p>
+<p>The following is an example usage:</p>
+<pre><code class="language-python"><div>iou = bbox_iou(shifted_box, anchor)
+</div></code></pre>
+<h4 id="arguments-9">Arguments</h4>
+<ul>
+<li><strong><code>box1</code></strong> (BoundBox): Bounding box one.</li>
+<li><strong><code>box2</code></strong> (BoundBox): Bounding box two.</li>
+</ul>
+<h4 id="returns-11">Returns</h4>
+<p><strong><code>double</code></strong>: The IOU of the two input bounding boxes.</p>
+<h3 id="drawboxes">draw_boxes</h3>
+<p>Draws boxes with labels and the confidence score on top. This uses the OpenCV drawing functions.</p>
+<p>The following is an example usage:</p>
+<pre><code class="language-python"><div>image = draw_boxes(image, detections)
+</div></code></pre>
+<h4 id="arguments-10">Arguments</h4>
+<ul>
+<li><strong><code>image</code></strong> (np.array): Bounding box one.</li>
+<li><strong><code>boxes</code></strong> (BoundBox): Bounding box two.</li>
+<li><strong><code>labels</code></strong> (BoundBox): Bounding box two.</li>
+</ul>
+<h4 id="returns-12">Returns</h4>
+<p><strong><code>np.array</code></strong>: The input image with bounding boxes drawn over it.</p>
+<h3 id="decodenetout">decode_netout</h3>
+<p>Decodes the output from YOLOv2 and produces <code>BoundBox</code> objects.</p>
+<p>The following is an example usage:</p>
+<pre><code class="language-python"><div>max_box_per_image = <span class="hljs-number">10</span>
+input_image = np.expand_dims(image[:,:,::<span class="hljs-number">-1</span>], <span class="hljs-number">0</span>)
+dummy_array = np.zeros((<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, max_box_per_image, <span class="hljs-number">4</span>))
+netout = model.predict([input_image, dummy_array])[<span class="hljs-number">0</span>]
+boxes = decode_netout(netout, anchors, nb_class, max_box_per_image)
+</div></code></pre>
+<p>This example takes an input image, makes a prediction using the model, and decodes the output from the network to get a list of <code>BoundBox</code> objects.</p>
+<h4 id="arguments-11">Arguments</h4>
+<ul>
+<li><strong><code>netout</code></strong> (np.array): The output from the neural network.</li>
+<li><strong><code>anchors</code></strong> (list): An array of anchor box values.</li>
+<li><strong><code>nb_class</code></strong> (int): The number of object classes.</li>
+<li><strong><code>max_box_per_image</code></strong> (int): The maximum number of detections per image.</li>
+<li><strong><code>obj_threshold</code></strong> (double): The confidence score threshold.</li>
+<li><strong><code>nms_threshold</code></strong> (double): The IOU threshold.</li>
+</ul>
+<h4 id="returns-13">Returns</h4>
+<p><strong><code>list</code></strong>: A sorted list in descending order of detected <code>BoundBox</code> objects.</p>
+<h3 id="intervaloverlap">_interval_overlap</h3>
+<p>An internal function for calculating the interval overlap between to points on an axis.</p>
+<p>The following is an example usage:</p>
+<pre><code class="language-python"><div>intersect_w = _interval_overlap([box1.xmin, box1.xmax], [box2.xmin, box2.xmax])
+</div></code></pre>
+<p>This example gets the interval overlap for the width of a bounding box.</p>
+<h4 id="arguments-12">Arguments</h4>
+<ul>
+<li><strong><code>interval_a</code></strong> (list): A list with the contents <code>[box1._min, box1._max]</code></li>
+<li><strong><code>interval_b</code></strong> (list): A list with the contents <code>[box2._min, box2._max]</code>.</li>
+</ul>
+<h4 id="returns-14">Returns</h4>
+<p><strong><code>double</code></strong>: The interval overlap.</p>
+<h2 id="kalmanfilterpy">kalman_filter.py</h2>
+<p>This file only contains the <code>KalmanFilter</code> class.</p>
+<h3 id="kalmanfilter">KalmanFilter</h3>
+<p>The Kalman filter in KOLT uses a <em>CV</em> (constant velocity) model, which assumes the
+velocity of the tracked object remains constant. This model is ideal for stationary objects
+and the short-term tracking of moving objects.</p>
+<p>The <code>KalmanFilter</code> class has the following methods:</p>
+<ul>
+<li><a href="#kalmanfilter-predict"><strong>KalmanFilter.predict</strong></a>: The prediction step for the Kalman filter.</li>
+<li><a href="#kalmanfilter-correct"><strong>KalmanFilter.correct</strong></a>: The update (or correction) step for the Kalman filter.</li>
+</ul>
+<h4 id="arguments-13">Arguments</h4>
+<ul>
+<li><strong><code>rate</code></strong> (int): The rate in Hz at which the Kalman filter is updated. Default: <code>10</code>.</li>
+<li><strong><code>ra</code></strong> (double): The measurement noise covariance value. This is used for all three axes. Default: <code>1.5</code>.</li>
+<li><strong><code>sv</code></strong> (double): The process noise covariance value. This is used for all three axes. Default: <code>3.0</code>.</li>
+</ul>
+<h4 id="kalmanfilterpredict">KalmanFilter.predict</h4>
+<p>The prediction step for the Kalman filter. This method:</p>
+<ol>
+<li>Projects the state ahead.</li>
+<li>Projects the error covariance ahead.</li>
+</ol>
+<h5 id="returns-15">Returns</h5>
+<p><strong><code>np.matrix</code></strong>: The Kalman state after the prediction step.</p>
+<h4 id="kalmanfiltercorrect">KalmanFilter.correct</h4>
+<p>The update (or correction) step for the Kalman filter. This method:</p>
+<ol>
+<li>Computes the Kalman gain.</li>
+<li>Updates the estimate.</li>
+<li>Updates the error covariance.</li>
+</ol>
+<h5 id="arguments-14">Arguments</h5>
+<ul>
+<li><strong><code>m</code></strong> (np.array): A column vector of measured values.</li>
+<li><strong><code>flag</code></strong> (bool): If this value is <code>True</code> the measured values are used for the update step. If <code>False</code> the measured values are set to the last predicted state.</li>
+</ul>
+<h5 id="returns-16">Returns</h5>
+<p><strong><code>np.matrix</code></strong>: The Kalman state after the update (correction) step.</p>
+<h2 id="trackerpy"><a href="http://tracker.py">tracker.py</a></h2>
+<p>All tracking-related classes and methods are housed in this file.</p>
+<p>The <code>tracker.py</code> file contains the following classes and methods:</p>
+<ul>
+<li><a href="#track"><strong>Track</strong></a>: A class to define a tracked object.</li>
+<li><a href="#tracker"><strong>Tracker</strong></a>: A class to keep track of tracked objects.</li>
+</ul>
+<h3 id="track">Track</h3>
+<p>A class to define a tracked object. Each tracked object gets assigned a tracking ID and maintains a trace path.</p>
+<h4 id="arguments-15">Arguments</h4>
+<ul>
+<li><strong><code>prediction</code></strong> (int): Predicted state of objects to be tracked.</li>
+<li><strong><code>track_id_count</code></strong> (int): The current number of tracked objects when this tracked object was created. This gets translated to the <code>track_id</code>.</li>
+</ul>
+<h3 id="tracker">Tracker</h3>
+<p>A class to keep track of tracked objects. This has an <code>update</code> method to be run at each timestep to update all tracked objects.</p>
+<p>The <code>Tracker</code> class has the following methods:</p>
+<ul>
+<li><a href="#tracker-update"><strong>Tracker.update</strong></a>: Updates all tracked objects at each timestep.</li>
+</ul>
+<h4 id="arguments-16">Arguments</h4>
+<ul>
+<li><strong><code>dist_thresh</code></strong> (int): The distance threshold to allow for tracked objects to be associated between frames. If the distance is exceeded a new tracked object is created.</li>
+<li><strong><code>max_frames_to_skip</code></strong> (int): The maximum allowed frames to be skipped where the tracked object is not detected before the tracked object is deleted.</li>
+<li><strong><code>max_trace_length</code></strong> (int): The maximum length of the of the stored path history for each tracked object.</li>
+<li><strong><code>track_id_count</code></strong> (int): The track ID starting value.</li>
+<li><strong><code>rate</code></strong> (int): The rate at which updates are made. This is fed into the Kalman filter for <code>dt</code>.</li>
+<li><strong><code>ra</code></strong> (double): The measurement noise covariance value. This is used for all three axes. Default: <code>1.5</code>.</li>
+<li><strong><code>sv</code></strong> (double): The process noise covariance value. This is used for all three axes. Default: <code>3.0</code>.</li>
+</ul>
+<h4 id="trackerupdate">Tracker.update</h4>
+<p>Updates all tracked objects at each timestep. It performs the following steps:</p>
+<ol>
+<li>Create a new tracked object if no tracked objects are found.</li>
+<li>Calculate the cost using sum of square distance between predicted and detected centroids.</li>
+<li>Using Hungarian Algorithm, assign the correct detected measurements to predicted tracked objects. See <a href="https://en.wikipedia.org/wiki/Hungarian_algorithm">https://en.wikipedia.org/wiki/Hungarian_algorithm</a>.</li>
+<li>Identify detected objects with no tracked object assignment, if any.</li>
+<li>If tracks are not detected for for <code>max_frames_to_skip</code>, remove them.</li>
+<li>Start new tracked objects for objects with no assignment.</li>
+<li>Update the Kalman filter state, <code>last_results</code>, and paths for each tracked object.</li>
+</ol>
+<h5 id="arguments-17">Arguments</h5>
+<ul>
+<li><strong><code>detections</code></strong> (np.array): A column vector of tracked object positions (x, y, z).</li>
+</ul>
+<h5 id="returns-17">Returns</h5>
+<ul>
+<li><strong><code>list</code></strong>: A list of predicted positions of objects.</li>
+<li><strong><code>dict</code></strong>: A dict of paths in the form <code>{'track_id': [path_list]}</code>.</li>
+</ul>
+
+    </body>
+    </html>

@@ -1,5 +1,10 @@
 The following section describes the various launch files and properties for each as part of KOLT.
 
+The following launch files are included as part of KOLT:
+* [**k_server.launch**](#k_server-launch): Launches the object detection server.
+* [**yr_train.launch**](#yr_train-launch): Train YOLOv2 on a new dataset.
+* [**k_[model]_camera.launch**](#k_[model]_camera-launch): The main launch file for KOLT.
+
 ## k_server.launch
 Launches the vision processing server. This server runs the object detection algorithm and creates a queue of images to process. 
     

@@ -1,5 +1,9 @@
 The following section explains the setup and installation of KOLT.
 
+The installation and setup process is divided into the following sections:
+* [**Dependencies**](#dependencies): How to install the necessary software dependencies to run KOLT.
+* [**Building**](#building): Details on how to build KOLT.
+
 ### Download the Repository
 
 Clone the repository into your catkin workspace src folder:

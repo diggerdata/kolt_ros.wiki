@@ -1,4 +1,10 @@
-The following section details the ROS nodes that make up KOLT.
+The following section details the ROS nodes and services that make up KOLT.
+
+KOLT includes the following nodes:
+
+* [**yolo_detect**](#yolo_detect): A service that runs the YOLOv2 object detector.
+* [**yolo_predict**](#yolo_predict): Sends images to the `yolo_detect` service to be run through the detector.
+* [**vision_pose**](#vision_pose): Translates detected bounding boxes to poses of objects.
 
 ## yolo_detect
 
